@@ -298,16 +298,59 @@ export class GauriGardenScene {
   };
 
   private pointerDownPos = { x: 0, y: 0 };
+  private holdTimerId: number | null = null;
+
+  private clearHoldTimer = () => {
+    if (this.holdTimerId !== null) {
+      window.clearTimeout(this.holdTimerId);
+      this.holdTimerId = null;
+    }
+  };
 
   private handlePointerDown = (e: PointerEvent) => {
     this.pointerDownPos.x = e.clientX;
     this.pointerDownPos.y = e.clientY;
+    this.clearHoldTimer();
+
+    // Press-and-hold (650ms) sends a heartfelt bloom wave
+    this.holdTimerId = window.setTimeout(() => {
+      this.holdTimerId = null;
+      this.triggerRipple(0, 0);
+    }, 650);
+
+    const onMoveCheck = (mv: PointerEvent) => {
+      if (
+        Math.hypot(
+          mv.clientX - this.pointerDownPos.x,
+          mv.clientY - this.pointerDownPos.y
+        ) > 14
+      ) {
+        this.clearHoldTimer();
+        window.removeEventListener('pointermove', onMoveCheck);
+      }
+    };
+    window.addEventListener('pointermove', onMoveCheck, { passive: true });
+
     const onUp = (upEvent: PointerEvent) => {
       window.removeEventListener('pointerup', onUp);
-      const dist = Math.hypot(
-        upEvent.clientX - this.pointerDownPos.x,
-        upEvent.clientY - this.pointerDownPos.y
-      );
+      window.removeEventListener('pointermove', onMoveCheck);
+      this.clearHoldTimer();
+
+      const dx = upEvent.clientX - this.pointerDownPos.x;
+      const dy = upEvent.clientY - this.pointerDownPos.y;
+      const dist = Math.hypot(dx, dy);
+
+      // Horizontal swipe in portrait sky smoothly switches to next/prev portrait
+      if (
+        this.timelineT >= 0.68 &&
+        Math.abs(dx) > 42 &&
+        Math.abs(dx) > Math.abs(dy) * 1.35
+      ) {
+        if (dx < 0) this.nextPortrait();
+        else this.prevPortrait();
+        return;
+      }
+
       if (dist < 18) {
         const rect = this.renderer.domElement.getBoundingClientRect();
         _ndc.x = ((upEvent.clientX - rect.left) / rect.width) * 2 - 1;
@@ -441,6 +484,13 @@ export class GauriGardenScene {
     this.rippleTime = this.elapsed;
     this.rippleOrigin.set(x, z);
     this.callbacks.onRippleSound();
+  }
+
+  public triggerForgiveBurst(): void {
+    this.triggerRipple(0, 0);
+    if (this.timelineT >= 0.68) {
+      this.nextPortrait();
+    }
   }
 
   private updateCameraAndScene(delta: number): void {
@@ -685,6 +735,7 @@ export class GauriGardenScene {
 
   public dispose(): void {
     this.disposed = true;
+    this.clearHoldTimer();
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.frameId);
     this.resizeObserver.disconnect();

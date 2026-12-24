@@ -95,17 +95,95 @@ export function buildSkyAndMoon(textures: ProceduralTextures): SkyAndMoonSystem 
   const stars = new THREE.Points(starGeo, starMat);
   group.add(stars);
 
-  // 2) Luminous full moon high in the starry sky (visible during vortex rise & framing behind Gauri)
+  // 2) Realistic 3D-shaded full moon with procedural lunar maria, craters, terminator & corona
   const moonGroup = new THREE.Group();
   moonGroup.position.set(0, PORTRAIT_CENTER_Y + 4.5, PORTRAIT_CENTER_Z - 30);
 
-  const moonMat = new THREE.MeshBasicMaterial({
-    map: textures.moonMap,
+  const moonMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uOpacity: { value: 0.96 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uOpacity;
+      varying vec2 vUv;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+      }
+
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+        for (int i = 0; i < 5; i++) {
+          v += a * noise(p);
+          p = rot * p * 2.04 + vec2(1.7, 9.2);
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      void main() {
+        vec2 p = (vUv - 0.5) * 2.0;
+        float r2 = dot(p, p);
+        if (r2 > 1.0) discard;
+
+        float z = sqrt(max(0.0, 1.0 - r2));
+        vec3 n = normalize(vec3(p.x, p.y, z));
+
+        // Spherical UV projection so lunar maria wrap naturally around the sphere
+        vec2 sphUv = vec2(atan(n.x, n.z), asin(clamp(n.y, -1.0, 1.0))) * 1.65;
+        float maria = fbm(sphUv * 1.45 + vec2(0.4, -0.2));
+        float detail = fbm(sphUv * 5.2 + vec2(3.1, 1.8));
+        float craters = smoothstep(0.56, 0.78, fbm(sphUv * 11.0));
+
+        // Perturb surface normal slightly for crater relief
+        vec3 lightDir = normalize(vec3(0.42, 0.34, 0.84));
+        float diff = clamp(dot(n, lightDir), 0.0, 1.0);
+        float relief = 0.88 + 0.24 * (detail - 0.5) - craters * 0.14;
+
+        // Realistic warm silver-ivory highlands vs cool slate lunar maria
+        vec3 highland = vec3(0.98, 0.95, 0.89);
+        vec3 mareCol = vec3(0.62, 0.65, 0.74);
+        float mareMask = smoothstep(0.44, 0.68, maria);
+        vec3 albedo = mix(highland, mareCol, mareMask * 0.72) * relief;
+
+        // Soft limb darkening + subtle pearlescent atmospheric rim
+        float limb = pow(z, 0.38);
+        float rim = pow(1.0 - z, 3.2) * 0.28;
+        vec3 lit = albedo * (0.26 + 0.78 * diff) * (0.74 + 0.26 * limb);
+        lit += vec3(0.86, 0.90, 1.0) * rim;
+
+        float edgeAlpha = smoothstep(1.0, 0.965, sqrt(r2));
+        gl_FragColor = vec4(lit, edgeAlpha * uOpacity);
+      }
+    `,
     transparent: true,
-    opacity: 0.96,
     depthWrite: false,
   });
-  const moonPlane = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), moonMat);
+  const moonPlane = new THREE.Mesh(new THREE.PlaneGeometry(19, 19), moonMat);
   moonGroup.add(moonPlane);
 
   const haloMat = new THREE.MeshBasicMaterial({
@@ -231,10 +309,12 @@ export function buildSkyAndMoon(textures: ProceduralTextures): SkyAndMoonSystem 
     moteMat.uniforms.uTime.value = elapsed;
 
     const moonVis = THREE.MathUtils.smoothstep(timelineT, 0.36, 0.60);
-    // Dim moon slightly once Gauri's radiant portrait settles in front of it
-    const moonFinalFade = 1.0 - THREE.MathUtils.smoothstep(timelineT, 0.74, 0.92) * 0.52;
-    moonMat.opacity = moonVis * moonFinalFade * 0.95;
-    haloMat.opacity = moonVis * moonFinalFade * 0.44;
+    // Dim moon slightly once Palak's radiant portrait settles in front of it
+    const moonFinalFade = 1.0 - THREE.MathUtils.smoothstep(timelineT, 0.74, 0.92) * 0.48;
+    moonMat.uniforms.uTime.value = elapsed;
+    moonMat.uniforms.uOpacity.value = moonVis * moonFinalFade * 0.98;
+    haloMat.opacity =
+      moonVis * moonFinalFade * (0.42 + Math.sin(elapsed * 1.4) * 0.04);
     moonPlane.position.y = Math.sin(elapsed * 0.25) * 0.3;
 
     for (const c of cloudPlanes) {

@@ -775,11 +775,11 @@ export function buildGauriPortrait(
       card.group.rotation.y = card.curRotY;
       card.group.scale.setScalar(card.curScale);
 
-      // Active portrait shows razor-clear crisp opacity; flanking portraits glow softly
+      // Active portrait shows razor-clear crisp opacity; flanking portraits soften for lens depth-of-field
       const targetOp = card.texture
         ? isActive
-          ? reveal * 0.98
-          : sideReveal * 0.82
+          ? reveal * 0.99
+          : sideReveal * 0.54
         : 0;
       card.photoMat.opacity = THREE.MathUtils.damp(
         card.photoMat.opacity,
@@ -789,12 +789,20 @@ export function buildGauriPortrait(
       );
       card.photoMesh.renderOrder = isActive ? 2 : 1;
 
+      // Subtle double-beat heartbeat pulse on active aura & frame
+      const beatCycle = (elapsed * 0.85) % 1.0;
+      const heartbeat =
+        Math.exp(-Math.pow((beatCycle - 0.14) * 18.0, 2.0)) * 0.16 +
+        Math.exp(-Math.pow((beatCycle - 0.30) * 20.0, 2.0)) * 0.10;
+
       card.auraMat.opacity =
-        (isActive ? reveal * 0.34 : sideReveal * 0.22) *
+        (isActive ? reveal * (0.32 + heartbeat) : sideReveal * 0.14) *
         (0.9 + Math.sin(elapsed * 0.8 + i) * 0.1);
 
       card.frameMat.uniforms.uTime.value = elapsed;
-      card.frameMat.uniforms.uOpacity.value = isActive ? reveal * 0.92 : sideReveal * 0.65;
+      card.frameMat.uniforms.uOpacity.value = isActive
+        ? reveal * (0.88 + heartbeat * 0.65)
+        : sideReveal * 0.44;
       card.frameMat.uniforms.uActive.value = THREE.MathUtils.damp(
         card.frameMat.uniforms.uActive.value,
         isActive ? 1.0 : 0.0,

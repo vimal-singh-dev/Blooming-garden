@@ -37,6 +37,7 @@ export default function App() {
 
   const [palette] = useState(PALETTES[0]);
   const [page, setPage] = useState<'portrait' | 'garden'>('portrait');
+  const [transitioning, setTransitioning] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
   const [introPhase, setIntroPhase] = useState<IntroPhase>('waiting');
 
@@ -155,13 +156,17 @@ export default function App() {
   }, []);
 
   const handleEnterBloomingGarden = useCallback(() => {
-    setPage('garden');
+    setTransitioning(true);
+    window.setTimeout(() => {
+      setPage('garden');
+      setTransitioning(false);
+    }, 650);
   }, []);
 
   if (page === 'garden') {
     return (
       <Suspense fallback={<div className="h-screen w-screen bg-[#060612]" />}>
-        <BloomingGardenView />
+        <BloomingGardenView onBackToPortrait={() => setPage('portrait')} />
       </Suspense>
     );
   }
@@ -300,6 +305,18 @@ export default function App() {
             <span>Enter the blooming garden</span>
           </button>
         </div>
+      )}
+
+      {/* Seamless rose-gold cross-dissolve into Blooming Garden */}
+      {transitioning && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-50 bg-[#060612] transition-opacity duration-500 opacity-100"
+          style={{
+            background:
+              'radial-gradient(circle at center, rgba(255,140,190,0.18) 0%, rgba(6,6,18,0.98) 70%)',
+          }}
+        />
       )}
     </main>
   );

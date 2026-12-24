@@ -1,4 +1,4 @@
-import { Heart, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Heart, Languages, RotateCcw, Sparkles, X } from 'lucide-react';
 import {
   PORTRAIT_PHOTOS,
   SORRY_PARAGRAPHS,
@@ -15,6 +15,8 @@ interface GardenOverlayProps {
   onReplay: () => void;
   onToggleNote: () => void;
   onAcceptApology: () => void;
+  onSelectPortrait: (index: number) => void;
+  onBackToPortrait: () => void;
 }
 
 export function GardenOverlay({
@@ -26,6 +28,8 @@ export function GardenOverlay({
   onReplay,
   onToggleNote,
   onAcceptApology,
+  onSelectPortrait,
+  onBackToPortrait,
 }: GardenOverlayProps) {
   const chapter = getActiveChapter(timelineT);
   const isWalking = mode === 'walk';
@@ -34,8 +38,12 @@ export function GardenOverlay({
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between">
-      {/* Top Bar: Palak Wordmark + Read my apology & Replay Buttons */}
-      <header className="flex items-start justify-between px-6 pt-5 sm:px-8 sm:pt-6">
+      {/* Top Bar: Palak Wordmark + Read my apology, 56 Languages & Replay */}
+      <header
+        className={`flex items-start justify-between px-5 pt-5 sm:px-8 sm:pt-6 transition-opacity duration-300 ${
+          noteOpen ? 'opacity-25' : 'opacity-100'
+        }`}
+      >
         <div className="pointer-events-auto">
           <h1 className="font-display text-2xl sm:text-3xl font-medium tracking-wide text-[#fff7f0] leading-none">
             {SORRY_RECIPIENT_NAME}
@@ -45,12 +53,12 @@ export function GardenOverlay({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onToggleNote}
             aria-expanded={noteOpen}
-            className={`pointer-events-auto inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fde2c4]/70 whitespace-nowrap shrink-0 ${
+            className={`pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fde2c4]/70 whitespace-nowrap shrink-0 ${
               noteOpen
                 ? 'border-[#fde2c4]/45 bg-[#fde2c4]/18 text-[#fff1e2]'
                 : isFinale
@@ -64,9 +72,19 @@ export function GardenOverlay({
 
           <button
             type="button"
+            onClick={onBackToPortrait}
+            aria-label="Back to 56 languages portrait"
+            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0c0a18]/82 px-2.5 py-2 text-xs font-medium text-[#e8d5cc] transition-colors duration-150 hover:bg-[#1a152e]/92 whitespace-nowrap shrink-0"
+          >
+            <Languages className="h-3.5 w-3.5 text-[#f7a6c2]" />
+            <span className="hidden sm:inline">56 Languages</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onReplay}
             aria-label="Replay journey"
-            className="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#0c0a18]/82 px-3.5 py-2 text-xs font-medium text-[#f8efe8] transition-colors duration-150 hover:bg-[#1a152e]/92 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fde2c4]/70 whitespace-nowrap shrink-0"
+            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0c0a18]/82 px-3 py-2 text-xs font-medium text-[#f8efe8] transition-colors duration-150 hover:bg-[#1a152e]/92 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fde2c4]/70 whitespace-nowrap shrink-0"
           >
             <RotateCcw className="h-3.5 w-3.5 text-[#fde2c4]" />
             <span>Replay</span>
@@ -74,13 +92,16 @@ export function GardenOverlay({
         </div>
       </header>
 
-      {/* Heartfelt Structured Apology Note Card */}
+      {/* Heartfelt Frosted-Glass Apology Note Card with Staggered Ink Reveal */}
       {noteOpen && (
-        <div className="pointer-events-auto fixed inset-x-4 top-20 z-20 mx-auto max-w-lg rounded-2xl border border-[#fde2c4]/28 bg-[#0e0a1d]/94 px-6 py-5 shadow-[0_20px_60px_rgba(0,0,0,0.72)]">
+        <div className="pointer-events-auto fixed inset-x-4 top-20 z-20 mx-auto max-w-lg rounded-2xl border border-[#fde2c4]/25 bg-[#0e0a1d]/78 backdrop-blur-md ring-1 ring-[#fde2c4]/15 px-6 py-5 shadow-[0_24px_70px_rgba(0,0,0,0.75)] phrase-bloom">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="font-display italic text-2xl font-medium text-[#ffe9d1]">
+              <p className="font-display italic text-2xl sm:text-[26px] font-medium text-[#ffe9d1]">
                 Meri Pyari {SORRY_RECIPIENT_NAME},
+              </p>
+              <p className="mt-0.5 text-[11px] tracking-[0.22em] text-[#f7c8a8]/65">
+                — ✿ —
               </p>
             </div>
             <button
@@ -93,9 +114,15 @@ export function GardenOverlay({
             </button>
           </div>
 
-          <div className="mt-3 space-y-3 font-display text-[18px] sm:text-[19px] leading-relaxed text-[#fff5ee] tracking-[0.01em]">
+          <div className="mt-3.5 space-y-3 font-display text-[18px] sm:text-[19px] leading-relaxed text-[#fff5ee] tracking-[0.01em]">
             {SORRY_PARAGRAPHS.map((para, i) => (
-              <p key={i}>{para}</p>
+              <p
+                key={i}
+                className="phrase-bloom"
+                style={{ animationDelay: `${i * 420}ms` }}
+              >
+                {para}
+              </p>
             ))}
           </div>
 
@@ -105,8 +132,8 @@ export function GardenOverlay({
               onClick={onAcceptApology}
               className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-medium transition-all active:scale-95 ${
                 forgiven
-                  ? 'border-[#fde2c4]/50 bg-[#fde2c4]/20 text-[#ffe9d1]'
-                  : 'border-[#f7a6c2]/50 bg-[#ff75b2]/20 text-[#ffe3ef] hover:bg-[#ff75b2]/32'
+                  ? 'border-[#fde2c4]/55 bg-[#fde2c4]/22 text-[#ffe9d1]'
+                  : 'border-[#f7a6c2]/55 bg-[#ff75b2]/22 text-[#ffe3ef] hover:bg-[#ff75b2]/34'
               }`}
             >
               <Sparkles className="h-3.5 w-3.5 text-[#f7a6c2]" />
@@ -117,15 +144,27 @@ export function GardenOverlay({
               </span>
             </button>
 
-            <p className="font-display italic text-base text-[#f7c8a8]/90">
-              Always yours
+            <p className="inline-flex items-center gap-1.5 font-display italic text-base text-[#f7c8a8]/90">
+              <span>Always yours</span>
+              <Heart className="h-3.5 w-3.5 fill-[#f7a6c2] text-[#f7a6c2] animate-pulse" />
             </p>
           </div>
         </div>
       )}
 
-      {/* Bottom Area: Promise Caption / Poetic Caption */}
-      <div className="flex flex-col items-center px-4 pb-6 sm:pb-8">
+      {/* Bottom Area: Promise Caption + Subtle 1..5 Portrait Dots */}
+      <div
+        className={`flex flex-col items-center px-4 pb-6 sm:pb-8 transition-opacity duration-300 ${
+          noteOpen ? 'opacity-20' : 'opacity-100'
+        }`}
+      >
+        {forgiven && (
+          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#fde2c4]/35 bg-[#0e0a1d]/80 px-3.5 py-1 text-[11px] font-medium text-[#ffe9d1] shadow-[0_0_20px_rgba(253,212,168,0.28)] phrase-bloom">
+            <Heart className="h-3 w-3 fill-[#f7a6c2] text-[#f7a6c2]" />
+            <span>Thank you, meri jaan 🤍</span>
+          </div>
+        )}
+
         <div
           className="pointer-events-none max-w-2xl text-center px-5 py-2 rounded-xl"
           style={{
@@ -153,6 +192,28 @@ export function GardenOverlay({
             </>
           )}
         </div>
+
+        {/* Subtle glowing portrait indicator dots during finale */}
+        {isFinale && (
+          <div className="pointer-events-auto mt-2 flex items-center gap-2">
+            {PORTRAIT_PHOTOS.map((photo, idx) => {
+              const active = idx === activePortrait;
+              return (
+                <button
+                  key={photo.id}
+                  type="button"
+                  onClick={() => onSelectPortrait(idx)}
+                  aria-label={`View ${photo.label}`}
+                  className={`h-2 rounded-full transition-all duration-200 ${
+                    active
+                      ? 'w-5 bg-[#fde2c4] shadow-[0_0_10px_rgba(253,212,168,0.7)]'
+                      : 'w-2 bg-white/35 hover:bg-white/65'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

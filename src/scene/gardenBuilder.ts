@@ -695,6 +695,42 @@ export function buildHeartGarden(textures: ProceduralTextures): GardenSystem {
   });
   group.add(heroGroup);
 
+  // Soft ground-hugging nocturnal mist layer for atmospheric depth
+  const mistMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uOpacity: { value: 0.22 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      void main() {
+        vec2 c = (vUv - 0.5) * 2.0;
+        float r = length(c);
+        float radial = exp(-r * r * 2.4);
+        float swirl = 0.75 + 0.25 * sin(c.x * 3.5 + uTime * 0.35) * cos(c.y * 3.2 - uTime * 0.28);
+        vec3 col = mix(vec3(0.18, 0.12, 0.28), vec3(0.32, 0.20, 0.36), swirl);
+        gl_FragColor = vec4(col, radial * swirl * uOpacity);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const mistGeo = new THREE.PlaneGeometry(44, 44);
+  mistGeo.rotateX(-Math.PI / 2);
+  const mistMesh = new THREE.Mesh(mistGeo, mistMat);
+  mistMesh.position.y = 0.28;
+  group.add(mistMesh);
+
   // Subtle soft mist/twilight atmospheric glow (much softer, no harsh cone shine)
   const shaftMat = new THREE.ShaderMaterial({
     uniforms: {
@@ -751,10 +787,15 @@ export function buildHeartGarden(textures: ProceduralTextures): GardenSystem {
 
     for (let i = 0; i < heroItems.length; i++) {
       const h = heroItems[i];
-      h.mesh.position.y = h.baseY + Math.sin(elapsed * 1.1 + h.phase) * 0.045;
-      h.mesh.rotation.z = Math.sin(elapsed * 0.8 + h.phase) * 0.035;
+      const windWave =
+        Math.sin(elapsed * 1.15 + h.phase + h.mesh.position.x * 0.18) * 0.045;
+      h.mesh.position.y = h.baseY + windWave;
+      h.mesh.rotation.z = Math.sin(elapsed * 0.85 + h.phase) * 0.042;
+      h.mesh.rotation.x = Math.cos(elapsed * 0.7 + h.phase) * 0.024;
     }
 
+    mistMat.uniforms.uTime.value = elapsed;
+    mistMat.uniforms.uOpacity.value = 0.20 * fade;
     shaftMat.uniforms.uTime.value = elapsed;
     shaftMat.uniforms.uOpacity.value = 0.025 * fade;
 
@@ -764,6 +805,7 @@ export function buildHeartGarden(textures: ProceduralTextures): GardenSystem {
     stoneMesh.visible = fade > 0.1;
     bladeMesh.visible = fade > 0.12;
     heroGroup.visible = fade > 0.14;
+    mistMesh.visible = fade > 0.08;
     shaftMesh.visible = fade > 0.08;
   };
 
@@ -783,6 +825,8 @@ export function buildHeartGarden(textures: ProceduralTextures): GardenSystem {
     borderMat.dispose();
     shaftGeo.dispose();
     shaftMat.dispose();
+    mistGeo.dispose();
+    mistMat.dispose();
     shaderMaterials.forEach((m) => m.dispose());
     instancedSpecies.forEach((m) => m.geometry.dispose());
     group.traverse((obj) => {

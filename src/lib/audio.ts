@@ -247,12 +247,38 @@ class SparkleAudioEngine {
       }, i * 85);
     });
   }
+
+  public playGentleHeartbeat() {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    if (this.masterGain.gain.value < 0.1) {
+      this.masterGain.gain.setTargetAtTime(0.65, ctx.currentTime, 0.15);
+    }
+    const pulse = (delay: number, gainPeak: number) => {
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(64, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gainPeak, now + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      osc.connect(g);
+      g.connect(this.masterGain!);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    };
+    pulse(0, 0.075);
+    pulse(0.19, 0.05);
+  }
 }
 
 export const sparkleAudio = new SparkleAudioEngine();
 
 let bgSong: HTMLAudioElement | null = null;
 let bgSongWanted = false;
+let beatTimerId: number | null = null;
 
 function getBgSong(): HTMLAudioElement | null {
   if (typeof window === 'undefined') return null;
@@ -265,6 +291,15 @@ function getBgSong(): HTMLAudioElement | null {
   return bgSong;
 }
 
+function startSubtleBeatOverlay(): void {
+  if (typeof window === 'undefined' || beatTimerId !== null) return;
+  // Subtle warm heartbeat & shimmer accent layered gently over song.mp3
+  beatTimerId = window.setInterval(() => {
+    if (!bgSongWanted) return;
+    sparkleAudio.playGentleHeartbeat();
+  }, 1500);
+}
+
 export function startBackgroundSong(): void {
   bgSongWanted = true;
   const audio = getBgSong();
@@ -272,6 +307,7 @@ export function startBackgroundSong(): void {
   if (audio.paused) {
     audio.play().catch(() => {});
   }
+  startSubtleBeatOverlay();
 }
 
 export function resumeBackgroundSongIfNeeded(): void {
@@ -280,4 +316,12 @@ export function resumeBackgroundSongIfNeeded(): void {
   if (audio && audio.paused) {
     audio.play().catch(() => {});
   }
+}
+
+export function playGentleHeartbeat(): void {
+  sparkleAudio.playGentleHeartbeat();
+}
+
+export function playForgiveChime(): void {
+  sparkleAudio.playBloomChord();
 }

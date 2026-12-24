@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GauriGardenScene } from '../scene/GauriGardenScene';
 import {
+  playForgiveChime,
   resumeBackgroundSongIfNeeded,
+  sparkleAudio,
   startBackgroundSong,
 } from '../lib/audio';
 import { PORTRAIT_PHOTOS, SORRY_RECIPIENT_NAME } from '../scene/constants';
 import { GardenOverlay } from './GardenOverlay';
 
-export function BloomingGardenView() {
+interface BloomingGardenViewProps {
+  onBackToPortrait: () => void;
+}
+
+export function BloomingGardenView({ onBackToPortrait }: BloomingGardenViewProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<GauriGardenScene | null>(null);
 
@@ -36,7 +42,7 @@ export function BloomingGardenView() {
       onModeChange: (nextMode) => setMode(nextMode),
       onPortraitChange: (index) => setActivePortrait(index),
       onContextLost: (lost) => setContextLost(lost),
-      onRippleSound: () => {},
+      onRippleSound: () => sparkleAudio.playSparkle(0.35, 0.25),
     });
     sceneRef.current = scene;
 
@@ -70,8 +76,15 @@ export function BloomingGardenView() {
 
   const handleAcceptApology = useCallback(() => {
     setForgiven(true);
-    sceneRef.current?.triggerRipple(0, 0);
-    sceneRef.current?.nextPortrait();
+    playForgiveChime();
+    sceneRef.current?.triggerForgiveBurst();
+    window.setTimeout(() => {
+      setNoteOpen(false);
+    }, 950);
+  }, []);
+
+  const handleSelectPortrait = useCallback((idx: number) => {
+    sceneRef.current?.setActivePortrait(idx);
   }, []);
 
   return (
@@ -104,6 +117,8 @@ export function BloomingGardenView() {
         onReplay={handleReplay}
         onToggleNote={handleToggleNote}
         onAcceptApology={handleAcceptApology}
+        onSelectPortrait={handleSelectPortrait}
+        onBackToPortrait={onBackToPortrait}
       />
     </main>
   );
