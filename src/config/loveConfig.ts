@@ -1,0 +1,51 @@
+export const LOVE_CONFIG = {
+  recipientName: 'Palak',
+  appTitle: 'A Thousand Ways to Love You — For Palak',
+  shortTitle: 'For Palak',
+  photoUrl: '/assets/aistudio/1791718559420_3f877155.jpg',
+  openingQuote:
+    'I could say it in a thousand different ways, but every language would still lead me to you.',
+  loveLetterTitle: 'For Palak',
+  loveLetterParagraphs: [
+    'Palak,',
+    "I am soo sorry for hurting you but I promise I'll make sure I'll never hurt you again and improve my self for you so that you dont get hurt again and you'll feel safe with me.",
+  ],
+  hotspots: [
+    {
+      id: 'eyes' as const,
+      label: 'Eyes',
+      u: 0.45,
+      v: 0.74,
+      radius: 0.105,
+      message: 'Every glance feels like home, Palak.',
+      accent: 'lavender' as const,
+    },
+    {
+      id: 'eyes-r' as const,
+      label: 'Eyes',
+      u: 0.52,
+      v: 0.69,
+      radius: 0.105,
+      message: 'The brightest constellations live in your eyes.',
+      accent: 'lavender' as const,
+    },
+    {
+      id: 'smile' as const,
+      label: 'Smile',
+      u: 0.40,
+      v: 0.66,
+      radius: 0.115,
+      message: 'Your smile is my favorite language.',
+      accent: 'rose' as const,
+    },
+    {
+      id: 'nosering' as const,
+      label: 'Bindi',
+      u: 0.51,
+      v: 0.75,
+      radius: 0.085,
+      message: 'A tiny golden spark that outshines the stars.',
+      accent: 'gold' as const,
+    },
+  ],
+};
