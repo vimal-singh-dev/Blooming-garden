@@ -9,8 +9,13 @@ export interface PortraitPhoto {
 
 export const SORRY_RECIPIENT_NAME = 'Palak';
 
-export const SORRY_MESSAGE =
-  "I am soo sorry for hurting you but I promise I'll make sure I'll never hurt you again and improve my self for you so that you dont get hurt again and you'll feel safe with me";
+export const SORRY_PARAGRAPHS = [
+  'Meri jaan mein tumse bhut pyar krta hu or mein bss tumhe khush dekhna chahta hu, mujhse anjane me kaafi galtiya huyi hai , jinke liye mein maafi mangta hu , please mujhe maaf kr do...',
+  'Mein promise krta hu meri pyari Palak ki mein khud pr or kaam kruga taaki tumhe mere sath axa mehsus ho, or kabhi bhi tumhe duwara nahi rulauga.',
+  'Tumhari khushi aur tumhara sukoon mere liye sabse zaroori hai. Main har din behtar banne ki koshish karunga, taaki tum mere saath hamesha safe aur special feel karo.',
+];
+
+export const SORRY_MESSAGE = SORRY_PARAGRAPHS[0];
 
 export const PORTRAIT_PHOTOS: PortraitPhoto[] = [
   {
@@ -19,7 +24,7 @@ export const PORTRAIT_PHOTOS: PortraitPhoto[] = [
     url: '/assets/aistudio/1791718559420_3f877155.jpg',
     crop: { sx: 0.04, sy: 0.0, sw: 0.92, sh: 0.78 },
     auraHex: 0xff5a8a,
-    caption: 'Every butterfly carried a promise to you.',
+    caption: 'Meri jaan, main tumse bahut pyar karta hu — please mujhe maaf kar do.',
   },
   {
     id: 'golden',
@@ -27,7 +32,7 @@ export const PORTRAIT_PHOTOS: PortraitPhoto[] = [
     url: '/assets/aistudio/1791718435731_5ae56f60.jpg',
     crop: { sx: 0.02, sy: 0.02, sw: 0.9, sh: 0.76 },
     auraHex: 0xffbe63,
-    caption: 'I want to be the peace where you feel safe.',
+    caption: 'I will work on myself every day so you always feel safe with me.',
   },
   {
     id: 'blossom',
@@ -35,7 +40,7 @@ export const PORTRAIT_PHOTOS: PortraitPhoto[] = [
     url: '/assets/aistudio/1791718731691_cad41ab2.jpg',
     crop: { sx: 0.04, sy: 0.02, sw: 0.9, sh: 0.76 },
     auraHex: 0xff70c2,
-    caption: 'Your smile deserves nothing less than gentle care.',
+    caption: 'Kabhi bhi tumhe dobara nahi rulauga, yeh mera vaada hai.',
   },
   {
     id: 'rose',
@@ -43,7 +48,7 @@ export const PORTRAIT_PHOTOS: PortraitPhoto[] = [
     url: '/assets/aistudio/1791718730990_bd4b82ae.jpg',
     crop: { sx: 0.0, sy: 0.04, sw: 0.9, sh: 0.76 },
     auraHex: 0xf46fa8,
-    caption: "I'm improving myself every day for you.",
+    caption: 'Tumhari muskaan mere liye duniya ki sabse keemti cheez hai.',
   },
   {
     id: 'amber',
@@ -51,7 +56,7 @@ export const PORTRAIT_PHOTOS: PortraitPhoto[] = [
     url: '/assets/aistudio/1791718731220_de490097.jpg',
     crop: { sx: 0.02, sy: 0.04, sw: 0.92, sh: 0.76 },
     auraHex: 0xe6a14c,
-    caption: 'Always here to protect your heart, Palak.',
+    caption: 'Always here to protect your heart and keep you smiling, Palak.',
   },
 ];
 

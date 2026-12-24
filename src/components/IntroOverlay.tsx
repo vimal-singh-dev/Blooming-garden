@@ -22,7 +22,7 @@ export function IntroOverlay({ phase, onStart, onSkip }: IntroOverlayProps) {
               textShadow: '0 0 28px rgba(255, 146, 194, 0.34)',
             }}
           >
-            My Love, it&apos;s for you
+            Palak, I&apos;m truly sorry — please open this
           </h1>
 
           <button

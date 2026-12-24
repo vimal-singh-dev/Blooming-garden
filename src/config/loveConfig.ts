@@ -4,11 +4,11 @@ export const LOVE_CONFIG = {
   shortTitle: 'For Palak',
   photoUrl: '/assets/aistudio/1791718559420_3f877155.jpg',
   openingQuote:
-    'I could say it in a thousand different ways, but every language would still lead me to you.',
+    'I am truly sorry for every tear — all I want is to see you smile and feel safe with me.',
   loveLetterTitle: 'For Palak',
   loveLetterParagraphs: [
-    'Palak,',
-    "I am soo sorry for hurting you but I promise I'll make sure I'll never hurt you again and improve my self for you so that you dont get hurt again and you'll feel safe with me.",
+    'Meri jaan mein tumse bhut pyar krta hu or mein bss tumhe khush dekhna chahta hu, mujhse anjane me kaafi galtiya huyi hai , jinke liye mein maafi mangta hu , please mujhe maaf kr do...',
+    'Mein promise krta hu meri pyari Palak ki mein khud pr or kaam kruga taaki tumhe mere sath axa mehsus ho, or kabhi bhi tumhe duwara nahi rulauga.',
   ],
   hotspots: [
     {
@@ -17,7 +17,7 @@ export const LOVE_CONFIG = {
       u: 0.45,
       v: 0.74,
       radius: 0.105,
-      message: 'Every glance feels like home, Palak.',
+      message: "I'll never be the reason for tears in your eyes again, Palak.",
       accent: 'lavender' as const,
     },
     {
@@ -26,7 +26,7 @@ export const LOVE_CONFIG = {
       u: 0.52,
       v: 0.69,
       radius: 0.105,
-      message: 'The brightest constellations live in your eyes.',
+      message: 'Your peace and happiness mean everything to me.',
       accent: 'lavender' as const,
     },
     {
@@ -35,7 +35,7 @@ export const LOVE_CONFIG = {
       u: 0.40,
       v: 0.66,
       radius: 0.115,
-      message: 'Your smile is my favorite language.',
+      message: 'Main bss tumhe hamesha muskurate hue dekhna chahta hu.',
       accent: 'rose' as const,
     },
     {
@@ -44,7 +44,7 @@ export const LOVE_CONFIG = {
       u: 0.51,
       v: 0.75,
       radius: 0.085,
-      message: 'A tiny golden spark that outshines the stars.',
+      message: 'I promise to listen with patience and care for your heart.',
       accent: 'gold' as const,
     },
   ],

@@ -15,6 +15,7 @@ export function BloomingGardenView() {
   const [mode, setMode] = useState<'cinema' | 'walk' | 'orbit'>('cinema');
   const [activePortrait, setActivePortrait] = useState(0);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [forgiven, setForgiven] = useState(false);
   const [contextLost, setContextLost] = useState(false);
 
   useEffect(() => {
@@ -67,6 +68,12 @@ export function BloomingGardenView() {
     setNoteOpen((prev) => !prev);
   }, []);
 
+  const handleAcceptApology = useCallback(() => {
+    setForgiven(true);
+    sceneRef.current?.triggerRipple(0, 0);
+    sceneRef.current?.nextPortrait();
+  }, []);
+
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-[#060612]">
       <div
@@ -93,8 +100,10 @@ export function BloomingGardenView() {
         mode={mode}
         activePortrait={activePortrait}
         noteOpen={noteOpen}
+        forgiven={forgiven}
         onReplay={handleReplay}
         onToggleNote={handleToggleNote}
+        onAcceptApology={handleAcceptApology}
       />
     </main>
   );
