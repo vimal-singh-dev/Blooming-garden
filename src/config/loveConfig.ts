@@ -2,7 +2,7 @@ export const LOVE_CONFIG = {
   recipientName: 'Palak',
   appTitle: 'A Thousand Ways to Love You — For Palak',
   shortTitle: 'For Palak',
-  photoUrl: '/assets/aistudio/1791718559420_3f877155.jpg',
+  photoUrl: '/assets/aistudio/palak_portrait.jpg',
   openingQuote:
     'I am truly sorry for every tear — all I want is to see you smile and feel safe with me.',
   loveLetterTitle: 'For Palak',
