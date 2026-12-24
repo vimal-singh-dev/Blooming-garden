@@ -1,0 +1,6 @@
+{
+  "name": "Gauri — A Garden of Petals",
+  "description": "An interactive 3D flower garden that spirals through luminous blooms and swirling butterflies into a starry moonlit petal portrait of Gauri.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
