@@ -9,6 +9,7 @@ import {
   PORTRAIT_CENTER_Z,
   PORTRAIT_PHOTOS,
   TOTAL_DURATION_SECONDS,
+  getActiveChapter,
 } from './constants';
 import { createProceduralTextures } from './textures';
 import { buildHeartGarden } from './gardenBuilder';
@@ -84,7 +85,7 @@ export class GauriGardenScene {
   private isPlaying = true;
   private autoCycle = true;
   private mode: 'cinema' | 'walk' | 'orbit' = 'cinema';
-  private lastUiSync = 0;
+  private lastChapterId = '';
   private lastCycleTime = 0;
 
   private rippleTime = -10;
@@ -102,16 +103,19 @@ export class GauriGardenScene {
 
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
+    const isMobile =
+      Math.min(width, height) < 640 ||
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl,
+      antialias: !this.isSoftwareGl && !isMobile,
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.94;
     this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2)
+      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, isMobile ? 1.35 : 1.75)
     );
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = false;
@@ -167,7 +171,10 @@ export class GauriGardenScene {
     this.garden = buildHeartGarden(this.textures);
     this.scene.add(this.garden.group);
 
-    this.butterflies = buildButterflyVortex(this.textures, 2400);
+    this.butterflies = buildButterflyVortex(
+      this.textures,
+      isMobile ? 1000 : 1800
+    );
     this.scene.add(this.butterflies.group);
 
     this.sky = buildSkyAndMoon(this.textures);
@@ -230,8 +237,8 @@ export class GauriGardenScene {
       0.5
     );
 
-    // Very subtle bloom strictly on hardware WebGL GPUs (no shine blowout on petals)
-    if (!this.isSoftwareGl) {
+    // Very subtle bloom strictly on desktop hardware WebGL GPUs (avoids multi-pass mobile fill-rate lag)
+    if (!this.isSoftwareGl && !isMobile) {
       this.composer = new EffectComposer(this.renderer);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       this.bloomPass = new UnrealBloomPass(
@@ -627,8 +634,9 @@ export class GauriGardenScene {
       this.rippleTime
     );
 
-    if (this.elapsed - this.lastUiSync > 0.08) {
-      this.lastUiSync = this.elapsed;
+    const ch = getActiveChapter(this.timelineT);
+    if (ch.id !== this.lastChapterId) {
+      this.lastChapterId = ch.id;
       this.callbacks.onTimelineChange(this.timelineT);
     }
   }

@@ -431,10 +431,13 @@ export const LovePortraitScene = forwardRef<LovePortraitSceneHandle, LovePortrai
         return;
       }
 
+      const isCompact = Math.min(window.innerWidth, window.innerHeight) < 520;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.12;
-      const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = isSoftwareGl
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, isCompact ? 1.4 : 1.75);
       renderer.setPixelRatio(dpr);
       renderer.setClearColor(0x07050b, 1);
 
@@ -508,11 +511,10 @@ export const LovePortraitScene = forwardRef<LovePortraitSceneHandle, LovePortrai
       const maxAniso = renderer.capabilities.getMaxAnisotropy();
       let phraseAtlas = buildPhraseAtlas(maxAniso);
 
-      // Adaptive phrase density (~7,200 on mobile portrait screens, ~8,800 on larger desktops)
-      const isCompact = Math.min(window.innerWidth, window.innerHeight) < 520;
-      const COLS = isCompact ? 34 : 38;
-      const ROWS = isCompact ? 212 : 230;
-      const INSTANCE_COUNT = COLS * ROWS; // 7,208 mobile / 8,740 desktop
+      // Adaptive phrase density (~5,280 on mobile portrait screens, ~8,740 on larger desktops)
+      const COLS = isCompact ? 30 : 38;
+      const ROWS = isCompact ? 176 : 230;
+      const INSTANCE_COUNT = COLS * ROWS;
 
       // Shared trail & shader uniforms
       const trailUniforms = Array.from({ length: TRAIL_LEN }, () => new THREE.Vector3(0.5, 0.5, 0));

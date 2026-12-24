@@ -51,8 +51,8 @@ function createFallbackSource(w: number, h: number): HTMLCanvasElement {
  * Never displays the raw photograph in the final typography portrait.
  */
 export async function analyzePortrait(): Promise<PortraitField> {
-  const W = 540;
-  const H = 855;
+  const W = 360;
+  const H = 570;
   const aspect = W / H;
 
   let sourceCanvas: HTMLCanvasElement;

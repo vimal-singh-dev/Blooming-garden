@@ -50,7 +50,8 @@ interface PortraitCard {
   curScale: number;
 }
 
-const PETAL_COUNT = 12800;
+const DEFAULT_PETAL_COUNT = 8600;
+const MOBILE_PETAL_COUNT = 5400;
 
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
@@ -141,10 +142,11 @@ function buildCrispPortraitTexture(
 function samplePhotoPetals(
   img: HTMLImageElement,
   photo: PortraitPhoto,
-  seed: number
+  seed: number,
+  petalCount: number
 ): PetalSampleData {
-  const sampleW = 160;
-  const sampleH = 200;
+  const sampleW = 140;
+  const sampleH = 175;
   const canvas = document.createElement('canvas');
   canvas.width = sampleW;
   canvas.height = sampleH;
@@ -161,17 +163,17 @@ function samplePhotoPetals(
   const data = ctx.getImageData(0, 0, sampleW, sampleH).data;
 
   const rand = createSeededRandom(seed);
-  const positions = new Float32Array(PETAL_COUNT * 3);
-  const colors = new Float32Array(PETAL_COUNT * 3);
-  const sizes = new Float32Array(PETAL_COUNT);
-  const isCore = new Float32Array(PETAL_COUNT);
+  const positions = new Float32Array(petalCount * 3);
+  const colors = new Float32Array(petalCount * 3);
+  const sizes = new Float32Array(petalCount);
+  const isCore = new Float32Array(petalCount);
 
   const auraCol = new THREE.Color(photo.auraHex);
   let cursor = 0;
 
   // 1) Ring of lush jewel-toned framing flower petals hugging the oval portrait edge
-  const ringCount = 5400;
-  for (let i = 0; i < ringCount && cursor < PETAL_COUNT; i++) {
+  const ringCount = Math.floor(petalCount * 0.42);
+  for (let i = 0; i < ringCount && cursor < petalCount; i++) {
     const a = rand() * Math.PI * 2;
     const rad = 0.80 + Math.pow(rand(), 1.45) * 0.34;
     const nx = 0.5 + Math.cos(a) * 0.48 * rad;
@@ -218,24 +220,24 @@ function samplePhotoPetals(
     cursor++;
   }
 
-  // 2) Fine delicate shimmer petals across the portrait body & edges (keeping face clear!)
+  // 2) Fine delicate shimmer petals across the portrait body & edges (direct polar sampling)
+  const coreTarget = Math.floor(petalCount * 0.92);
   let attempts = 0;
-  while (cursor < PETAL_COUNT && attempts < 140000) {
+  while (cursor < coreTarget && attempts < petalCount * 3) {
     attempts++;
-    const nx = rand();
-    const ny = rand();
-    const ex = (nx - 0.5) / 0.47;
-    const ey = (ny - 0.5) / 0.47;
-    const radial = Math.hypot(ex, ey);
-    if (radial > 1.06) continue;
+    const rad = Math.sqrt(rand()) * 1.04;
+    const ang = rand() * Math.PI * 2;
+    const nx = 0.5 + Math.cos(ang) * 0.47 * rad;
+    const ny = 0.5 + Math.sin(ang) * 0.47 * rad;
+    const radial = rad;
 
     // Gentle airy probability in central facial oval so underlying crisp photo shines brightly
     const faceDist = Math.hypot((nx - 0.5) / 0.26, (ny - 0.36) / 0.24);
     const keepProb = faceDist < 1.0 ? 0.16 : 0.45 + radial * 0.42;
     if (rand() > keepProb) continue;
 
-    const px = Math.floor(nx * (sampleW - 1));
-    const py = Math.floor(ny * (sampleH - 1));
+    const px = Math.min(sampleW - 1, Math.max(0, Math.floor(nx * (sampleW - 1))));
+    const py = Math.min(sampleH - 1, Math.max(0, Math.floor(ny * (sampleH - 1))));
     const idx = (py * sampleW + px) * 4;
     const r = clamp01((data[idx] / 255) * 1.08);
     const g = clamp01((data[idx + 1] / 255) * 1.06);
@@ -258,7 +260,7 @@ function samplePhotoPetals(
   }
 
   // Ensure any remainder fills softly around outer starry drift ring
-  while (cursor < PETAL_COUNT) {
+  while (cursor < petalCount) {
     const a = rand() * Math.PI * 2;
     const rad = 1.02 + rand() * 0.48;
     positions[cursor * 3] = Math.cos(a) * PORTRAIT_WIDTH * 0.52 * rad;
@@ -361,21 +363,27 @@ export function buildGauriPortrait(
   let lastAppliedPetalIndex = -1;
   let morphProgress = 1.0;
 
+  const isCompact =
+    typeof window !== 'undefined' &&
+    Math.min(window.innerWidth, window.innerHeight) < 640;
+  const petalCount = isCompact ? MOBILE_PETAL_COUNT : DEFAULT_PETAL_COUNT;
+  const pendingTimers: number[] = [];
+
   // Build shared floating petal cloud (morphs smoothly whenever active portrait switches!)
   const rand = createSeededRandom(556677);
   const petalGeo = new THREE.PlaneGeometry(1, 1, 1, 1);
 
-  const originPos = new Float32Array(PETAL_COUNT * 3);
-  const fromPos = new Float32Array(PETAL_COUNT * 3);
-  const toPos = new Float32Array(PETAL_COUNT * 3);
-  const fromColor = new Float32Array(PETAL_COUNT * 3);
-  const toColor = new Float32Array(PETAL_COUNT * 3);
-  const fromSize = new Float32Array(PETAL_COUNT);
-  const toSize = new Float32Array(PETAL_COUNT);
-  const isCoreAttr = new Float32Array(PETAL_COUNT);
-  const seeds = new Float32Array(PETAL_COUNT);
+  const originPos = new Float32Array(petalCount * 3);
+  const fromPos = new Float32Array(petalCount * 3);
+  const toPos = new Float32Array(petalCount * 3);
+  const fromColor = new Float32Array(petalCount * 3);
+  const toColor = new Float32Array(petalCount * 3);
+  const fromSize = new Float32Array(petalCount);
+  const toSize = new Float32Array(petalCount);
+  const isCoreAttr = new Float32Array(petalCount);
+  const seeds = new Float32Array(petalCount);
 
-  for (let i = 0; i < PETAL_COUNT; i++) {
+  for (let i = 0; i < petalCount; i++) {
     const u = rand() * Math.PI * 2;
     const rad = Math.pow(rand(), 0.6) * 0.84;
     const gPt = sampleHeartContour(u, rad);
@@ -547,11 +555,11 @@ export function buildGauriPortrait(
     side: THREE.DoubleSide,
   });
 
-  const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, PETAL_COUNT);
+  const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, petalCount);
   petalMesh.frustumCulled = false;
   petalMesh.renderOrder = 3;
   const identity = new THREE.Matrix4();
-  for (let i = 0; i < PETAL_COUNT; i++) {
+  for (let i = 0; i < petalCount; i++) {
     petalMesh.setMatrixAt(i, identity);
   }
   petalMesh.instanceMatrix.needsUpdate = true;
@@ -573,11 +581,11 @@ export function buildGauriPortrait(
     } else {
       // Snapshot current blended positions so mid-morph switching is silky smooth
       const m = morphProgress * morphProgress * (3 - 2 * morphProgress);
-      for (let i = 0; i < PETAL_COUNT * 3; i++) {
+      for (let i = 0; i < petalCount * 3; i++) {
         fromPos[i] = fromPos[i] + (toPos[i] - fromPos[i]) * m;
         fromColor[i] = fromColor[i] + (toColor[i] - fromColor[i]) * m;
       }
-      for (let i = 0; i < PETAL_COUNT; i++) {
+      for (let i = 0; i < petalCount; i++) {
         fromSize[i] = fromSize[i] + (toSize[i] - fromSize[i]) * m;
       }
       toPos.set(target.positions);
@@ -683,7 +691,7 @@ export function buildGauriPortrait(
     };
     cards.push(card);
 
-    // Load each high-res photo asynchronously
+    // Load each high-res photo asynchronously; stagger petal sampling so main thread stays silky
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
@@ -693,9 +701,19 @@ export function buildGauriPortrait(
       card.photoMat.map = tex;
       card.photoMat.needsUpdate = true;
 
-      card.petalSamples = samplePhotoPetals(img, photo, 7000 + idx * 997);
-      if (idx === activeIndex && lastAppliedPetalIndex !== idx) {
-        applyPetalTarget(idx, lastAppliedPetalIndex === -1);
+      const computePetals = () => {
+        if (disposed) return;
+        card.petalSamples = samplePhotoPetals(img, photo, 7000 + idx * 997, petalCount);
+        if (idx === activeIndex && lastAppliedPetalIndex !== idx) {
+          applyPetalTarget(idx, lastAppliedPetalIndex === -1);
+        }
+      };
+
+      if (idx === 0) {
+        computePetals();
+      } else {
+        const tid = window.setTimeout(computePetals, idx * 180);
+        pendingTimers.push(tid);
       }
     };
     img.src = photo.url;
@@ -789,6 +807,7 @@ export function buildGauriPortrait(
 
   const dispose = () => {
     disposed = true;
+    pendingTimers.forEach((tid) => window.clearTimeout(tid));
     petalGeo.dispose();
     petalMat.dispose();
     photoGeo.dispose();

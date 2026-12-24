@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Flower2, RotateCcw } from 'lucide-react';
 import {
   HotspotHitEvent,
@@ -13,10 +13,15 @@ import {
 } from './components/FloatingPhrasesLayer';
 import { IntroOverlay, IntroPhase } from './components/IntroOverlay';
 import { Canvas2DFallback } from './components/Canvas2DFallback';
-import { BloomingGardenView } from './components/BloomingGardenView';
 import { LovePhrase, PALETTES } from './lib/phrases';
 import { LOVE_CONFIG } from './config/loveConfig';
 import { sparkleAudio } from './lib/audio';
+
+const BloomingGardenView = lazy(() =>
+  import('./components/BloomingGardenView').then((m) => ({
+    default: m.BloomingGardenView,
+  }))
+);
 
 function hexToRgbTuple(hex: string): [number, number, number] {
   const clean = hex.replace('#', '');
@@ -129,6 +134,8 @@ export default function App() {
 
   const handleStart = useCallback(() => {
     sparkleAudio.startMusic(true);
+    // Preload Blooming Garden chunk silently in the background while intro plays
+    void import('./components/BloomingGardenView');
     if (webglFailed || !sceneRef.current) {
       setIntroPhase('done');
       return;
@@ -152,7 +159,11 @@ export default function App() {
   }, []);
 
   if (page === 'garden') {
-    return <BloomingGardenView />;
+    return (
+      <Suspense fallback={<div className="h-screen w-screen bg-[#060612]" />}>
+        <BloomingGardenView />
+      </Suspense>
+    );
   }
 
   const isIntroRunning = introPhase !== 'done';
