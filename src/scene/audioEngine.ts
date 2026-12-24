@@ -39,7 +39,15 @@ export class GardenAudioEngine {
 
   public start(): void {
     const ctx = this.ensureContext();
-    if (!ctx || !this.masterGain || this.isPlaying) return;
+    if (!ctx || !this.masterGain) return;
+
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {
+        // Autoplay blocked until first user gesture; listener will retry automatically.
+      });
+    }
+
+    if (this.isPlaying) return;
 
     this.isPlaying = true;
     const now = ctx.currentTime;
