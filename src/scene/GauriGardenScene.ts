@@ -253,15 +253,6 @@ export class GauriGardenScene {
     this.resizeObserver = new ResizeObserver(this.handleResize);
     this.resizeObserver.observe(this.container);
 
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      this.isPlaying = false;
-      this.autoCycle = false;
-      this.timelineT = 0.0;
-    }
-
     if (!this.isSoftwareGl) {
       this.renderer.compile(this.scene, this.camera);
     }
@@ -310,7 +301,7 @@ export class GauriGardenScene {
         upEvent.clientX - this.pointerDownPos.x,
         upEvent.clientY - this.pointerDownPos.y
       );
-      if (dist < 6) {
+      if (dist < 18) {
         const rect = this.renderer.domElement.getBoundingClientRect();
         _ndc.x = ((upEvent.clientX - rect.left) / rect.width) * 2 - 1;
         _ndc.y = -((upEvent.clientY - rect.top) / rect.height) * 2 + 1;
@@ -336,6 +327,22 @@ export class GauriGardenScene {
         } else {
           this.triggerRipple(0, 0);
         }
+
+        // Touching the garden starts/continues from that point toward the images;
+        // once at the images, touching cycles to the next image in cyclic order.
+        if (this.timelineT < 0.72) {
+          this.isPlaying = true;
+          this.mode = 'cinema';
+          this.targetSeekT = null;
+          this.callbacks.onModeChange('cinema');
+        } else {
+          this.nextPortrait();
+        }
+      } else if (this.timelineT < 0.72) {
+        this.isPlaying = true;
+        this.mode = 'cinema';
+        this.targetSeekT = null;
+        this.callbacks.onModeChange('cinema');
       }
     };
     window.addEventListener('pointerup', onUp);
@@ -433,7 +440,7 @@ export class GauriGardenScene {
     const dt = Math.min(delta, 0.08);
     this.elapsed += dt;
 
-    if (this.isPlaying && this.mode === 'cinema') {
+    if (this.isPlaying && (this.mode === 'cinema' || this.mode === 'orbit')) {
       this.timelineT = Math.min(
         1.0,
         this.timelineT + dt / TOTAL_DURATION_SECONDS

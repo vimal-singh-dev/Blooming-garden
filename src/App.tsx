@@ -10,6 +10,7 @@ export default function App() {
   const audioRef = useRef<GardenAudioEngine | null>(null);
 
   const [timelineT, setTimelineT] = useState(0);
+  const [mode, setMode] = useState<'cinema' | 'walk' | 'orbit'>('cinema');
   const [activePortrait, setActivePortrait] = useState(0);
   const [noteOpen, setNoteOpen] = useState(false);
   const [contextLost, setContextLost] = useState(false);
@@ -20,34 +21,26 @@ export default function App() {
 
     const audio = new GardenAudioEngine();
     audioRef.current = audio;
-
-    // Start sound automatically on mount, and unlock cleanly on the very first user gesture
     audio.start();
+
     const unlockAudio = () => {
-      audio.start();
+      audio.resumeIfNeeded();
     };
     window.addEventListener('pointerdown', unlockAudio, { passive: true });
     window.addEventListener('touchstart', unlockAudio, { passive: true });
-    window.addEventListener('click', unlockAudio, { passive: true });
-    window.addEventListener('keydown', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio);
 
     const scene = new GauriGardenScene(container, {
       onTimelineChange: (t) => setTimelineT(t),
-      onModeChange: () => {
-        // Controls stay in default auto-tour / natural drag behavior
-      },
+      onModeChange: (nextMode) => setMode(nextMode),
       onPortraitChange: (index) => setActivePortrait(index),
       onContextLost: (lost) => setContextLost(lost),
       onRippleSound: () => audio.playRippleChime(),
     });
     sceneRef.current = scene;
 
-    // Default experience: auto tour playing, auto-cycle on
-    scene.setMode('cinema');
-    scene.setPlaying(true);
-    scene.setAutoCycle(true);
-
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement) return;
       if (e.key === 'Escape') {
         setNoteOpen(false);
       }
@@ -57,7 +50,6 @@ export default function App() {
     return () => {
       window.removeEventListener('pointerdown', unlockAudio);
       window.removeEventListener('touchstart', unlockAudio);
-      window.removeEventListener('click', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
       window.removeEventListener('keydown', onKeyDown);
       scene.dispose();
@@ -65,6 +57,12 @@ export default function App() {
       sceneRef.current = null;
       audioRef.current = null;
     };
+  }, []);
+
+  const handleReplay = useCallback(() => {
+    setMode('cinema');
+    setNoteOpen(false);
+    sceneRef.current?.replay();
   }, []);
 
   const handleToggleNote = useCallback(() => {
@@ -94,11 +92,13 @@ export default function App() {
         </div>
       )}
 
-      {/* Minimal unobstructed HUD Overlay */}
+      {/* Semantic HUD Overlay */}
       <GardenOverlay
         timelineT={timelineT}
+        mode={mode}
         activePortrait={activePortrait}
         noteOpen={noteOpen}
+        onReplay={handleReplay}
         onToggleNote={handleToggleNote}
       />
     </main>
